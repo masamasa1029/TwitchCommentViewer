@@ -34,7 +34,8 @@ body {
 body {
   background: var(--comment-background-color);
   color: var(--comment-text-color);
-  font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", sans-serif;
+  font-family: "Inter", "Segoe UI", "Yu Gothic UI", "Hiragino Sans", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   overflow: hidden;
 }
 

@@ -156,7 +156,8 @@ test('buildCommentParts: 公式エモートと外部エモートに分解する'
     { kind: 'text', text: 'こんにちは' },
   ]);
   const emojiParts = buildCommentParts('😀Kappa', '25:1-5', null);
-  assert.equal(emojiParts[0].text, '😀');
+  assert.equal(emojiParts[0].kind, 'emoji');
+  assert.equal(emojiParts[0].name, '😀');
   assert.equal(emojiParts[1].name, 'Kappa');
 });
 
@@ -380,4 +381,22 @@ test('normalizeChannelInfo: GraphQLの応答を画面側の形へそろえる', 
   assert.equal(offlineChannel.followersCount, 0);
   assert.equal(normalizeChannelInfo(null), null);
   assert.equal(normalizeChannelInfo({}), null);
+});
+
+test('buildCommentParts: Unicode絵文字はTwemoji画像になる', () => {
+  const parts = buildCommentParts('草🦧🇯🇵❤️‍🔥👍🏽1️⃣', '', null);
+  assert.deepEqual(
+    parts.map((part) => [part.kind, part.name || part.text]),
+    [
+      ['text', '草'],
+      ['emoji', '🦧'],
+      ['emoji', '🇯🇵'],
+      ['emoji', '❤️‍🔥'],
+      ['emoji', '👍🏽'],
+      ['emoji', '1️⃣'],
+    ],
+  );
+  assert.match(parts[1].url, /\/1f9a7\.png$/);
+  assert.match(parts[3].url, /\/2764-fe0f-200d-1f525\.png$/);
+  assert.match(parts[5].url, /\/31-20e3\.png$/);
 });

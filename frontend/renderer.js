@@ -562,6 +562,10 @@ function createCommentElement(message) {
       emoteImageElement.alt = part.name;
       emoteImageElement.title = part.name;
       emoteImageElement.loading = 'lazy';
+      // 画像が取れなければ、元の文字のまま出す。
+      emoteImageElement.addEventListener('error', () => {
+        emoteImageElement.replaceWith(document.createTextNode(part.name));
+      });
       bodyElement.appendChild(emoteImageElement);
     }
   }

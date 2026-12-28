@@ -351,6 +351,62 @@ function lookupEmoteUrl(emoteTable, emoteName) {
   return typeof emoteUrl === 'string' && emoteUrl !== '' ? emoteUrl : null;
 }
 
+
+/**
+ * Unicode絵文字1件分の、Twemoji画像URLを作る。
+ *
+ * 絵文字はOSのフォントで描くと端末ごとに絵柄が変わるため、
+ * Twitch公式や7TVと同じTwemojiの画像で出す。
+ * ファイル名はコードポイントを16進数でつないだ形で、
+ * 異体字セレクタ（U+FE0F）は単独絵文字では外し、
+ * ZWJ（U+200D）でつながる絵文字では残すのがTwemojiの決まり。
+ *
+ * @param {string} emojiText 絵文字の文字列
+ * @returns {string} Twemoji画像のURL
+ */
+function buildTwemojiUrl(emojiText) {
+  const codePoints = Array.from(emojiText).map((character) =>
+    character.codePointAt(0),
+  );
+  const hasZeroWidthJoiner = codePoints.includes(0x200d);
+  const fileName = codePoints
+    .filter((codePoint) => hasZeroWidthJoiner || codePoint !== 0xfe0f)
+    .map((codePoint) => codePoint.toString(16))
+    .join('-');
+  return `https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/${fileName}.png`;
+}
+
+/**
+ * テキストを、通常テキストとUnicode絵文字の部品に分ける。
+ * 国旗（地域表示記号2つ）、キーキャップ（数字+U+20E3）、
+ * 肌色修飾やZWJでつながる絵文字も1件として扱う。
+ *
+ * @param {string} text テキスト
+ * @returns {Array<{kind: string, text?: string, name?: string, url?: string}>}
+ *   kindが'text'ならtext、'emoji'ならnameとurlを持つ部品の並び
+ */
+function splitTextWithEmoji(text) {
+  const emojiPattern =
+    /(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)/gu;
+  const parts = [];
+  let lastIndex = 0;
+  for (const match of String(text).matchAll(emojiPattern)) {
+    if (match.index > lastIndex) {
+      parts.push({ kind: 'text', text: text.slice(lastIndex, match.index) });
+    }
+    parts.push({
+      kind: 'emoji',
+      name: match[0],
+      url: buildTwemojiUrl(match[0]),
+    });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    parts.push({ kind: 'text', text: text.slice(lastIndex) });
+  }
+  return parts;
+}
+
 /**
  * コメント本文を、通常テキストとエモート画像の部品に分解する。
  *
@@ -377,11 +433,14 @@ function buildCommentParts(content, emotesTag, thirdPartyEmotes) {
     if (text === '') {
       return;
     }
-    const previousPart = parts[parts.length - 1];
-    if (previousPart && previousPart.kind === 'text') {
-      previousPart.text += text;
-    } else {
-      parts.push({ kind: 'text', text });
+    // Unicode絵文字はTwemoji画像の部品に分ける。
+    for (const part of splitTextWithEmoji(text)) {
+      const previousPart = parts[parts.length - 1];
+      if (part.kind === 'text' && previousPart && previousPart.kind === 'text') {
+        previousPart.text += part.text;
+      } else {
+        parts.push(part);
+      }
     }
   }
 
