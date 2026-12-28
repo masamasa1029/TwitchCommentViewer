@@ -1,0 +1,45 @@
+name: Build Windows
+
+# 手動実行のときだけビルドする。
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 画面側のチェックとテスト
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check
+          npm test
+
+      - name: Tauriアプリをビルドする
+        run: npm run tauri build
+
+      - name: 成果物のサイズを表示する
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse src-tauri/target/release -File |
+            Where-Object { $_.Extension -in '.exe', '.msi' } |
+            ForEach-Object { "{0}  {1:N0} bytes" -f $_.FullName, $_.Length }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TwitchCommentViewer-windows
+          path: |
+            src-tauri/target/release/twitch-comment-viewer.exe
+            src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https://static-cdn.jtvnw.net https://cdn.7tv.app https://cdn.betterttv.net https://cdn.frankerfacez.com data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost https://gql.twitch.tv https://recent-messages.robotty.de https://7tv.io https://api.betterttv.net https://api.frankerfacez.com wss://irc-ws.chat.twitch.tv">
+  <title>Twitch Comment Viewer</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- チャンネル入力画面 -->
+  <section id="home-screen">
+    <h1><span class="twitch-purple">Twitch</span> のコメビュ</h1>
+    <p class="home-description">
+      コメントを取得したいライブページのURLか、チャンネルIDを入力してください。
+    </p>
+    <form id="channel-form">
+      <input id="channel-input" type="text" autocomplete="off" spellcheck="false"
+             placeholder="例：https://www.twitch.tv/k4sen">
+      <button id="connect-button" type="submit">表示する</button>
+    </form>
+    <p id="home-error" class="error-text" hidden></p>
+    <div id="recent-channels" hidden>
+      <h2>最近見たチャンネル</h2>
+      <div id="recent-channel-list"></div>
+    </div>
+    <p class="home-note">
+      非公式ツールです。Twitchとは関係ありません。
+      コメントは匿名IRCから取得しています。
+    </p>
+  </section>
+
+  <!-- コメント表示画面 -->
+  <section id="comment-screen" hidden>
+    <header id="channel-header">
+      <div id="channel-header-main">
+        <img id="channel-icon" alt="" hidden>
+        <button id="channel-name" type="button" title="Twitchで開く"></button>
+        <span id="live-badge" hidden>LIVE</span>
+        <span id="elapsed-time"></span>
+      </div>
+      <div id="channel-header-sub">
+        <span id="viewer-count"></span>
+        <span id="follower-count"></span>
+        <span id="connection-status"></span>
+      </div>
+      <nav id="header-buttons">
+        <button id="speech-toggle-button" type="button" aria-pressed="false">
+          <span class="header-button-icon">🔊</span>
+          <span class="header-button-label">読み上げ</span>
+        </button>
+        <button id="settings-toggle-button" type="button" aria-pressed="false">
+          <span class="header-button-icon">⚙</span>
+          <span class="header-button-label">設定</span>
+        </button>
+        <button id="home-button" type="button">
+          <span class="header-button-icon">⌂</span>
+          <span class="header-button-label">ホーム</span>
+        </button>
+      </nav>
+    </header>
+
+    <div id="settings-panel" hidden>
+      <div class="settings-row">
+        <label><input type="checkbox" id="setting-hide-name"> 名前非表示</label>
+        <label><input type="checkbox" id="setting-hide-emote"> エモート非表示</label>
+        <label><input type="checkbox" id="setting-spam-filter"> 連投荒らし規制</label>
+        <label id="setting-always-on-top-label"><input type="checkbox" id="setting-always-on-top"> 最前面に表示</label>
+        <label><input type="checkbox" id="setting-show-moderation"> BAN・タイムアウト通知</label>
+        <label><input type="checkbox" id="setting-hide-bot"> Botのコメントを非表示</label>
+        <label><input type="checkbox" id="setting-show-viewer-count"> 視聴者数を表示</label>
+        <label><input type="checkbox" id="setting-show-follower-count"> フォロワー数を表示</label>
+        <label><input type="checkbox" id="setting-smooth-scroll"> 滑らかスクロール</label>
+        <label>削除されたコメント
+          <select id="setting-deleted-comment-mode">
+            <option value="hide">非表示</option>
+            <option value="show">そのまま表示</option>
+            <option value="strikethrough">取り消し線で表示</option>
+          </select>
+        </label>
+      </div>
+      <div class="settings-row">
+        <label>非表示にする名前
+          <input type="text" id="setting-extra-bot-names" placeholder="名前をカンマ区切りで">
+        </label>
+      </div>
+      <div class="settings-row">
+        <label>文字色
+          <input type="color" id="setting-text-color" value="#ffffff">
+          <button type="button" id="setting-text-color-reset" title="初期色に戻す">×</button>
+        </label>
+        <label>背景色
+          <input type="color" id="setting-background-color" value="#000000">
+          <button type="button" id="setting-background-color-reset" title="初期色に戻す">×</button>
+        </label>
+        <label>リンク色
+          <input type="color" id="setting-link-color" value="#aaaaaa">
+          <button type="button" id="setting-link-color-reset" title="初期色に戻す">×</button>
+        </label>
+        <label>太さ
+          <select id="setting-font-weight">
+            <option value="normal">標準</option>
+            <option value="bold">ボールド</option>
+          </select>
+        </label>
+        <label class="slider-label">文字サイズ
+          <input type="range" id="setting-font-size" min="12" max="36" step="1">
+          <span id="setting-font-size-value"></span>
+        </label>
+        <label class="slider-label">コメントの間隔
+          <input type="range" id="setting-comment-gap" min="0" max="40" step="1">
+          <span id="setting-comment-gap-value"></span>
+        </label>
+        <label class="slider-label" id="setting-background-opacity-label">背景の不透明度
+          <input type="range" id="setting-background-opacity" min="0" max="100" step="5">
+          <span id="setting-background-opacity-value"></span>
+        </label>
+        <label class="slider-label" id="setting-text-opacity-label">文字の不透明度
+          <input type="range" id="setting-text-opacity" min="0" max="100" step="5">
+          <span id="setting-text-opacity-value"></span>
+        </label>
+      </div>
+      <div class="settings-row">
+        <button type="button" id="setting-reset">設定を初期値に戻す</button>
+      </div>
+      <fieldset class="settings-group">
+        <legend>読み上げ設定</legend>
+        <div class="settings-row">
+          <label><input type="radio" name="speech-mode" value="latest" id="setting-speech-mode-latest"> 新着優先（推奨）</label>
+          <label><input type="radio" name="speech-mode" value="all" id="setting-speech-mode-all"> 全て（遅延する場合があります）</label>
+          <label><input type="checkbox" id="setting-speech-read-name"> 名前読み上げ</label>
+          <label><input type="checkbox" id="setting-speech-shorten"> 長文を省略</label>
+        </div>
+        <div class="settings-row">
+          <label class="slider-label">読み上げ音量
+            <input type="range" id="setting-speech-volume" min="0" max="100" step="5">
+          </label>
+          <label class="slider-label">声の高さ
+            <input type="range" id="setting-speech-pitch" min="50" max="200" step="5">
+          </label>
+        </div>
+      </fieldset>
+    </div>
+
+    <main id="comment-list" aria-live="off"></main>
+    <button id="scroll-to-latest-button" type="button" hidden>最新へ ↓</button>
+  </section>
+
+  <script src="logic.js"></script>
+  <script src="bridge.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

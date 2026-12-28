@@ -1,0 +1,14 @@
+{
+  "name": "twitch-comment-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Twitchのコメント表示画面（サーバー不要）",
+  "scripts": {
+    "tauri": "tauri",
+    "check": "node --check frontend/bridge.js && node --check frontend/logic.js && node --check frontend/renderer.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
