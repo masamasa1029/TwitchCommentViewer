@@ -353,27 +353,27 @@ function lookupEmoteUrl(emoteTable, emoteName) {
 
 
 /**
- * Unicode絵文字1件分の、Twemoji画像URLを作る。
+ * Unicode絵文字1件分の、Noto Color Emoji画像URLを作る。
  *
  * 絵文字はOSのフォントで描くと端末ごとに絵柄が変わるため、
- * Twitch公式や7TVと同じTwemojiの画像で出す。
- * ファイル名はコードポイントを16進数でつないだ形で、
- * 異体字セレクタ（U+FE0F）は単独絵文字では外し、
- * ZWJ（U+200D）でつながる絵文字では残すのがTwemojiの決まり。
+ * スマホのTwitch公式アプリと同じNotoの絵柄の画像で固定する。
+ * ファイル名はコードポイントを4桁以上の16進数にして
+ * アンダースコアでつないだ形で、キーキャップ（U+20E3）のときだけ
+ * 異体字セレクタ（U+FE0F）を外すのがGoogleのCDNの決まり。
  *
  * @param {string} emojiText 絵文字の文字列
- * @returns {string} Twemoji画像のURL
+ * @returns {string} Noto Color Emoji画像のURL
  */
-function buildTwemojiUrl(emojiText) {
+function buildNotoEmojiUrl(emojiText) {
   const codePoints = Array.from(emojiText).map((character) =>
     character.codePointAt(0),
   );
-  const hasZeroWidthJoiner = codePoints.includes(0x200d);
+  const isKeycap = codePoints.includes(0x20e3);
   const fileName = codePoints
-    .filter((codePoint) => hasZeroWidthJoiner || codePoint !== 0xfe0f)
-    .map((codePoint) => codePoint.toString(16))
-    .join('-');
-  return `https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/${fileName}.png`;
+    .filter((codePoint) => !isKeycap || codePoint !== 0xfe0f)
+    .map((codePoint) => codePoint.toString(16).padStart(4, '0'))
+    .join('_');
+  return `https://fonts.gstatic.com/s/e/notoemoji/18.0/${fileName}/128.png`;
 }
 
 /**
@@ -397,7 +397,7 @@ function splitTextWithEmoji(text) {
     parts.push({
       kind: 'emoji',
       name: match[0],
-      url: buildTwemojiUrl(match[0]),
+      url: buildNotoEmojiUrl(match[0]),
     });
     lastIndex = match.index + match[0].length;
   }
@@ -433,7 +433,7 @@ function buildCommentParts(content, emotesTag, thirdPartyEmotes) {
     if (text === '') {
       return;
     }
-    // Unicode絵文字はTwemoji画像の部品に分ける。
+    // Unicode絵文字はNoto絵文字画像の部品に分ける。
     for (const part of splitTextWithEmoji(text)) {
       const previousPart = parts[parts.length - 1];
       if (part.kind === 'text' && previousPart && previousPart.kind === 'text') {

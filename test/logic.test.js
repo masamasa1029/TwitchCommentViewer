@@ -383,7 +383,7 @@ test('normalizeChannelInfo: GraphQLの応答を画面側の形へそろえる', 
   assert.equal(normalizeChannelInfo({}), null);
 });
 
-test('buildCommentParts: Unicode絵文字はTwemoji画像になる', () => {
+test('buildCommentParts: Unicode絵文字はNoto絵文字画像になる', () => {
   const parts = buildCommentParts('草🦧🇯🇵❤️‍🔥👍🏽1️⃣', '', null);
   assert.deepEqual(
     parts.map((part) => [part.kind, part.name || part.text]),
@@ -396,7 +396,7 @@ test('buildCommentParts: Unicode絵文字はTwemoji画像になる', () => {
       ['emoji', '1️⃣'],
     ],
   );
-  assert.match(parts[1].url, /\/1f9a7\.png$/);
-  assert.match(parts[3].url, /\/2764-fe0f-200d-1f525\.png$/);
-  assert.match(parts[5].url, /\/31-20e3\.png$/);
+  assert.match(parts[1].url, /\/1f9a7\/128\.png$/);
+  assert.match(parts[3].url, /\/2764_fe0f_200d_1f525\/128\.png$/);
+  assert.match(parts[5].url, /\/0031_20e3\/128\.png$/);
 });

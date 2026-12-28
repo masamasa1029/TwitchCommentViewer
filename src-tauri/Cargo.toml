@@ -1,6 +1,6 @@
 [package]
 name = "twitch-comment-viewer"
-version = "0.1.2"
+version = "0.1.3"
 description = "Twitchのコメント表示画面（サーバー不要）"
 edition = "2021"
 
