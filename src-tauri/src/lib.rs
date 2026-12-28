@@ -104,6 +104,43 @@ fn urlencoding(text: &str) -> String {
 #[tauri::command]
 async fn fetch_recent_messages(login: String) -> Vec<String> {
     let Ok(client) = build_http_client() else {
+        return Vec::new();
+    };
+    let url = format!(
+        "https://recent-messages.robotty.de/api/v2/recent-messages/{}?limit={}",
+        urlencoding(&login),
+        RECENT_MESSAGES_LIMIT
+    );
+    let Some(result) = fetch_json_or_none(&client, &url).await else {
+        return Vec::new();
+    };
+    result["messages"]
+        .as_array()
+        .map(|messages| {
+            messages
+                .iter()
+                .filter_map(|message| message.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// 7TV / BetterTTV / FrankerFaceZ のエモート表の材料を取得する。
+/// 並びは画面側（bridge.js）のemoteTableSourcesと同じ順で、
+/// 取れなかったサービスはnullになる。
+/// 名前→画像URLの表への変換は、Web版と共通のlogic.js側で行う。
+#[tauri::command]
+async fn fetch_emote_table(channel_id: String) -> Vec<Option<Value>> {
+    let encoded_channel_id = urlencoding(&channel_id);
+    let urls = [
+        "https://7tv.io/v3/emote-sets/global".to_string(),
+        format!("https://7tv.io/v3/users/twitch/{encoded_channel_id}"),
+        "https://api.betterttv.net/3/cached/emotes/global".to_string(),
+        format!("https://api.betterttv.net/3/cached/users/twitch/{encoded_channel_id}"),
+        "https://api.frankerfacez.com/v1/set/global".to_string(),
+        format!("https://api.frankerfacez.com/v1/room/id/{encoded_channel_id}"),
+    ];
+    let Ok(client) = build_http_client() else {
         return urls.iter().map(|_| None).collect();
     };
     // 6件を並行して取得する（直列だと遅いサービスに引きずられる）。
