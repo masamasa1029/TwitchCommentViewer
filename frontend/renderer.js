@@ -80,6 +80,8 @@ const displayedMessageIds = new Set();
 let speechQueueCount = 0;
 
 const homeScreenElement = document.getElementById('home-screen');
+// ホーム画面では透明度を反映しない（入力画面が見えなくなるため）。
+let isHomeScreen = true;
 const commentScreenElement = document.getElementById('comment-screen');
 const channelFormElement = document.getElementById('channel-form');
 const channelInputElement = document.getElementById('channel-input');
@@ -123,20 +125,25 @@ function saveSettings() {
  */
 function applySettingsToScreen() {
   const rootStyle = document.documentElement.style;
+  // ホーム画面では背景・文字とも不透明にする。
+  const effectiveTextOpacity = isHomeScreen ? 100 : settings.textOpacity;
+  const effectiveBackgroundOpacity = isHomeScreen
+    ? 100
+    : settings.backgroundOpacity;
   rootStyle.setProperty(
     '--comment-text-color',
-    hexColorToRgba(settings.textColor || '#ffffff', settings.textOpacity),
+    hexColorToRgba(settings.textColor || '#ffffff', effectiveTextOpacity),
   );
   rootStyle.setProperty(
     '--comment-background-color',
     hexColorToRgba(
       settings.backgroundColor || '#000000',
-      settings.backgroundOpacity,
+      effectiveBackgroundOpacity,
     ),
   );
   rootStyle.setProperty(
     '--comment-text-opacity',
-    String(Math.min(100, Math.max(0, settings.textOpacity)) / 100),
+    String(Math.min(100, Math.max(0, effectiveTextOpacity)) / 100),
   );
   rootStyle.setProperty(
     '--comment-link-color',
@@ -982,8 +989,10 @@ async function connectToChannel(login) {
     rememberRecentChannel(channel.login);
     updateWebUrlChannel(channel.login);
 
+    isHomeScreen = false;
     homeScreenElement.hidden = true;
     commentScreenElement.hidden = false;
+    applySettingsToScreen();
     commentListElement.textContent = '';
     displayedMessageIds.clear();
     spamFilter.reset();
@@ -1035,8 +1044,10 @@ function goHome() {
   currentChannel = null;
   updateWebUrlChannel(null);
   document.title = 'Twitch Comment Viewer';
+  isHomeScreen = true;
   commentScreenElement.hidden = true;
   homeScreenElement.hidden = false;
+  applySettingsToScreen();
   renderRecentChannels();
   channelInputElement.focus();
   channelInputElement.select();
