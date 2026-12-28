@@ -32,7 +32,7 @@ test('styles.css: コメント一覧のスクロールバーが細くて暗い',
   );
   assert.match(
     stylesText,
-    /#comment-list::-webkit-scrollbar-thumb\s*\{\s*background:\s*#3f3f3f;/,
+    /#comment-list\.is-scrolling::-webkit-scrollbar-thumb\s*\{\s*background:\s*#3f3f3f;/,
   );
 });
 
@@ -75,5 +75,32 @@ test('スマホ向け: viewport指定と指操作向けの拡大表示がある'
   assert.match(
     stylesText,
     /@media \(max-width: 640px\) and \(pointer: coarse\)/,
+  );
+});
+
+test('styles.css: 枠なしのときだけ閉じるボタンを出す', () => {
+  const stylesText = fs.readFileSync(
+    path.join(__dirname, '..', 'frontend', 'styles.css'),
+    'utf8',
+  );
+  assert.match(stylesText, /\.frameless-close-button \{\s*display: none;/);
+  assert.match(
+    stylesText,
+    /body\.is-frameless \.frameless-close-button \{\s*display: flex;/,
+  );
+});
+
+test('styles.css: スクロールバーはスクロール中だけ見える', () => {
+  const stylesText = fs.readFileSync(
+    path.join(__dirname, '..', 'frontend', 'styles.css'),
+    'utf8',
+  );
+  assert.match(
+    stylesText,
+    /#comment-list::-webkit-scrollbar-thumb \{\s*background: transparent;/,
+  );
+  assert.match(
+    stylesText,
+    /#comment-list\.is-scrolling::-webkit-scrollbar-thumb \{\s*background: #3f3f3f;/,
   );
 });

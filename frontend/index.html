@@ -13,6 +13,8 @@
 <body>
   <!-- チャンネル入力画面 -->
   <section id="home-screen">
+    <button id="home-close-button" class="frameless-close-button" type="button"
+            title="閉じる">✕</button>
     <h1><span class="twitch-purple">Twitch</span> のコメビュ</h1>
     <p class="home-description">
       コメントを取得したいライブページのURLか、チャンネルIDを入力してください。
@@ -60,6 +62,11 @@
           <span class="header-button-icon">⌂</span>
           <span class="header-button-label">ホーム</span>
         </button>
+        <button id="header-close-button" class="frameless-close-button"
+                type="button" title="閉じる">
+          <span class="header-button-icon">✕</span>
+          <span class="header-button-label">閉じる</span>
+        </button>
       </nav>
     </header>
 
@@ -69,6 +76,7 @@
         <label><input type="checkbox" id="setting-hide-emote"> エモート非表示</label>
         <label><input type="checkbox" id="setting-spam-filter"> 連投荒らし規制</label>
         <label id="setting-always-on-top-label"><input type="checkbox" id="setting-always-on-top"> 最前面に表示</label>
+        <label id="setting-hide-window-frame-label"><input type="checkbox" id="setting-hide-window-frame"> ウィンドウの枠を消す</label>
         <label><input type="checkbox" id="setting-show-moderation"> BAN・タイムアウト通知</label>
         <label><input type="checkbox" id="setting-hide-bot"> Botのコメントを非表示</label>
         <label><input type="checkbox" id="setting-show-viewer-count"> 視聴者数を表示</label>

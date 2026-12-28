@@ -1,6 +1,6 @@
 {
   "name": "twitch-comment-viewer",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Twitchのコメント表示画面（サーバー不要）",
   "scripts": {

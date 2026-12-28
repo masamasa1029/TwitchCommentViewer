@@ -95,6 +95,17 @@
       },
       setAlwaysOnTop: (shouldStayOnTop) =>
         tauriInvoke('set_always_on_top', { shouldStayOnTop }),
+      // 枠ありのウィンドウはWindowsで影を消せないため、影を消すには
+      // 枠ごと消す（decorationsを切る）必要がある。
+      setWindowFrame: async (shouldShowFrame) => {
+        const currentWindow = window.__TAURI__.window.getCurrentWindow();
+        await currentWindow.setDecorations(shouldShowFrame);
+        await currentWindow.setShadow(shouldShowFrame);
+      },
+      startWindowDrag: () =>
+        window.__TAURI__.window.getCurrentWindow().startDragging(),
+      closeWindow: () =>
+        window.__TAURI__.window.getCurrentWindow().close(),
       openTwitchChannel: (login) =>
         tauriInvoke('open_twitch_channel', { login }),
       openExternalUrl: (url) => tauriInvoke('open_external_url', { url }),
@@ -191,6 +202,10 @@
     },
     // ブラウザではウィンドウを最前面に固定できない。
     setAlwaysOnTop: () => {},
+    // ブラウザではウィンドウの枠も消せない。
+    setWindowFrame: async () => {},
+    startWindowDrag: () => {},
+    closeWindow: () => {},
     openTwitchChannel: (login) => {
       window.open(
         `https://www.twitch.tv/${encodeURIComponent(login)}`,

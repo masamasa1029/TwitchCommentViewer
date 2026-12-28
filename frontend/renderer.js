@@ -38,6 +38,7 @@ const defaultSettings = {
   hideEmote: false,
   spamFilterEnabled: false,
   alwaysOnTop: false,
+  hideWindowFrame: false, // ウィンドウの枠と影を消す（exe版のみ）
   textColor: null, // nullなら初期色（白）
   backgroundColor: null, // nullなら初期色（黒）
   linkColor: null, // nullなら初期色（グレー）
@@ -176,6 +177,8 @@ function applySettingsToScreen() {
     }
   }
   window.twitchViewer.setAlwaysOnTop(settings.alwaysOnTop);
+  document.body.classList.toggle('is-frameless', settings.hideWindowFrame);
+  window.twitchViewer.setWindowFrame(!settings.hideWindowFrame);
 }
 
 /**
@@ -189,6 +192,8 @@ function fillSettingsPanel() {
     settings.spamFilterEnabled;
   document.getElementById('setting-always-on-top').checked =
     settings.alwaysOnTop;
+  document.getElementById('setting-hide-window-frame').checked =
+    settings.hideWindowFrame;
   document.getElementById('setting-show-moderation').checked =
     settings.showModerationMessages;
   document.getElementById('setting-hide-bot').checked =
@@ -253,6 +258,7 @@ function wireSettingsPanel() {
   bindCheckbox('setting-hide-emote', 'hideEmote');
   bindCheckbox('setting-spam-filter', 'spamFilterEnabled');
   bindCheckbox('setting-always-on-top', 'alwaysOnTop');
+  bindCheckbox('setting-hide-window-frame', 'hideWindowFrame');
   bindCheckbox('setting-show-moderation', 'showModerationMessages');
   bindCheckbox('setting-hide-bot', 'hideBotComments');
   bindCheckbox('setting-show-viewer-count', 'showViewerCount');
@@ -1050,6 +1056,31 @@ channelFormElement.addEventListener('submit', (event) => {
 
 document.getElementById('home-button').addEventListener('click', goHome);
 
+// 枠なしのときは、ヘッダーと入力画面の空き部分を掴んでウィンドウを動かす。
+// ボタンや入力欄の上では動かさない。
+for (const dragAreaElement of [
+  document.getElementById('channel-header'),
+  homeScreenElement,
+]) {
+  dragAreaElement.addEventListener('mousedown', (event) => {
+    if (!settings.hideWindowFrame || event.button !== 0) {
+      return;
+    }
+    if (event.target.closest('button, input, select, label, a')) {
+      return;
+    }
+    window.twitchViewer.startWindowDrag();
+  });
+}
+
+for (const closeButtonElement of document.querySelectorAll(
+  '.frameless-close-button',
+)) {
+  closeButtonElement.addEventListener('click', () => {
+    window.twitchViewer.closeWindow();
+  });
+}
+
 document.getElementById('channel-name').addEventListener('click', () => {
   if (currentChannel) {
     window.twitchViewer.openTwitchChannel(currentChannel.login);
@@ -1113,19 +1144,50 @@ function stopSmoothScrollForManualScroll() {
   shouldStickToBottom = distanceFromBottom < 60;
   scrollToLatestButtonElement.hidden = shouldStickToBottom;
 }
-commentListElement.addEventListener('wheel', stopSmoothScrollForManualScroll, {
-  passive: true,
-});
+// スクロールバーは、本人がスクロールしたときと、右端にマウスを
+// 寄せたときだけ少しの間表示する。新着コメントの自動追随でも
+// scrollイベントは起きるため、表示のきっかけは本人の操作に限る。
+let scrollbarHideTimerId = null;
+function showScrollbarBriefly() {
+  commentListElement.classList.add('is-scrolling');
+  if (scrollbarHideTimerId !== null) {
+    clearTimeout(scrollbarHideTimerId);
+  }
+  scrollbarHideTimerId = setTimeout(() => {
+    commentListElement.classList.remove('is-scrolling');
+    scrollbarHideTimerId = null;
+  }, 900);
+}
+
 commentListElement.addEventListener(
-  'touchstart',
-  stopSmoothScrollForManualScroll,
+  'wheel',
+  () => {
+    stopSmoothScrollForManualScroll();
+    showScrollbarBriefly();
+  },
   { passive: true },
 );
+commentListElement.addEventListener(
+  'touchmove',
+  () => {
+    stopSmoothScrollForManualScroll();
+    showScrollbarBriefly();
+  },
+  { passive: true },
+);
+// 右端にマウスを寄せたときも表示する（掴む場所が分かるように）。
+commentListElement.addEventListener('mousemove', (event) => {
+  const listRect = commentListElement.getBoundingClientRect();
+  if (listRect.right - event.clientX <= 24) {
+    showScrollbarBriefly();
+  }
+});
 commentListElement.addEventListener('pointerdown', (event) => {
   // スクロールバーを掴んだときだけ止める。コメント中のリンクを
   // 押しただけで自動追随が止まらないようにするため。
   if (event.target === commentListElement) {
     stopSmoothScrollForManualScroll();
+    showScrollbarBriefly();
   }
 });
 
@@ -1138,6 +1200,7 @@ scrollToLatestButtonElement.addEventListener('click', () => {
 if (window.twitchViewer.isWebVersion) {
   // 最前面固定とウィンドウ透過はブラウザではできないため、設定項目自体を隠す。
   document.getElementById('setting-always-on-top-label').hidden = true;
+  document.getElementById('setting-hide-window-frame-label').hidden = true;
   document.getElementById('setting-background-opacity-label').hidden = true;
   document.getElementById('setting-text-opacity-label').hidden = true;
 }
