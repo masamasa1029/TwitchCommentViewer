@@ -58,3 +58,22 @@ test('styles.css: 削除されたコメントの取り消し線表示がある',
     /body\.deleted-comment-strikethrough \.comment\.is-deleted \.comment-body \{\s*text-decoration:\s*line-through;/s,
   );
 });
+
+test('スマホ向け: viewport指定と指操作向けの拡大表示がある', () => {
+  const indexText = fs.readFileSync(
+    path.join(__dirname, '..', 'frontend', 'index.html'),
+    'utf8',
+  );
+  assert.match(
+    indexText,
+    /<meta name="viewport" content="width=device-width, initial-scale=1">/,
+  );
+  const stylesText = fs.readFileSync(
+    path.join(__dirname, '..', 'frontend', 'styles.css'),
+    'utf8',
+  );
+  assert.match(
+    stylesText,
+    /@media \(max-width: 640px\) and \(pointer: coarse\)/,
+  );
+});
