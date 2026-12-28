@@ -353,65 +353,6 @@ function lookupEmoteUrl(emoteTable, emoteName) {
 
 
 /**
- * Unicode絵文字1件分の、Microsoft Fluent Emoji画像URLを作る。
- *
- * 絵文字はOSのフォントで描くと端末ごとに絵柄が変わるため、
- * Windows（PCのTwitch公式サイト）と同じFluentの絵柄の画像で固定する。
- * ファイル名はコードポイントを4桁以上の16進数にして
- * ハイフンでつないだ形。©や❤のような記号系は、異体字セレクタ
- * （U+FE0F）付きの名前しか無いため、無ければ補う。
- *
- * @param {string} emojiText 絵文字の文字列
- * @returns {string} Fluent Emoji画像のURL
- */
-function buildFluentEmojiUrl(emojiText) {
-  const codePoints = Array.from(emojiText).map((character) =>
-    character.codePointAt(0),
-  );
-  const isSymbolWithoutVariationSelector =
-    !codePoints.includes(0xfe0f) &&
-    codePoints.every((codePoint) => codePoint < 0x1f000);
-  if (isSymbolWithoutVariationSelector) {
-    codePoints.splice(1, 0, 0xfe0f);
-  }
-  const fileName = codePoints
-    .map((codePoint) => codePoint.toString(16).padStart(4, '0'))
-    .join('-');
-  return `https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-modern@1.0.0/assets/${fileName}.svg`;
-}
-
-/**
- * テキストを、通常テキストとUnicode絵文字の部品に分ける。
- * 国旗（地域表示記号2つ）、キーキャップ（数字+U+20E3）、
- * 肌色修飾やZWJでつながる絵文字も1件として扱う。
- *
- * @param {string} text テキスト
- * @returns {Array<{kind: string, text?: string, name?: string, url?: string}>}
- *   kindが'text'ならtext、'emoji'ならnameとurlを持つ部品の並び
- */
-function splitTextWithEmoji(text) {
-  const emojiPattern =
-    /(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)/gu;
-  const parts = [];
-  let lastIndex = 0;
-  for (const match of String(text).matchAll(emojiPattern)) {
-    if (match.index > lastIndex) {
-      parts.push({ kind: 'text', text: text.slice(lastIndex, match.index) });
-    }
-    parts.push({
-      kind: 'emoji',
-      name: match[0],
-      url: buildFluentEmojiUrl(match[0]),
-    });
-    lastIndex = match.index + match[0].length;
-  }
-  if (lastIndex < text.length) {
-    parts.push({ kind: 'text', text: text.slice(lastIndex) });
-  }
-  return parts;
-}
-
-/**
  * コメント本文を、通常テキストとエモート画像の部品に分解する。
  *
  * 公式エモートはIRCタグの位置情報（エモートID:開始-終了）で切り分け、
@@ -437,14 +378,13 @@ function buildCommentParts(content, emotesTag, thirdPartyEmotes) {
     if (text === '') {
       return;
     }
-    // Unicode絵文字はFluent絵文字画像の部品に分ける。
-    for (const part of splitTextWithEmoji(text)) {
-      const previousPart = parts[parts.length - 1];
-      if (part.kind === 'text' && previousPart && previousPart.kind === 'text') {
-        previousPart.text += part.text;
-      } else {
-        parts.push(part);
-      }
+    // Unicode絵文字は画像に置き換えず、OS標準の絵文字フォントで
+    // 描く（WindowsならSegoe UI Emoji、AndroidならNoto）。
+    const previousPart = parts[parts.length - 1];
+    if (previousPart && previousPart.kind === 'text') {
+      previousPart.text += text;
+    } else {
+      parts.push({ kind: 'text', text });
     }
   }
 
@@ -637,6 +577,10 @@ function buildSpeechText(parts, options) {
     .map((part) => part.text)
     .join(' ')
     .replace(/https?:\/\/\S+/g, ' ')
+    .replace(
+      /(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)/gu,
+      ' ',
+    )
     .replace(/\s+/g, ' ')
     .trim();
 

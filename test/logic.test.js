@@ -156,8 +156,8 @@ test('buildCommentParts: 公式エモートと外部エモートに分解する'
     { kind: 'text', text: 'こんにちは' },
   ]);
   const emojiParts = buildCommentParts('😀Kappa', '25:1-5', null);
-  assert.equal(emojiParts[0].kind, 'emoji');
-  assert.equal(emojiParts[0].name, '😀');
+  assert.equal(emojiParts[0].kind, 'text');
+  assert.equal(emojiParts[0].text, '😀');
   assert.equal(emojiParts[1].name, 'Kappa');
 });
 
@@ -383,20 +383,9 @@ test('normalizeChannelInfo: GraphQLの応答を画面側の形へそろえる', 
   assert.equal(normalizeChannelInfo({}), null);
 });
 
-test('buildCommentParts: Unicode絵文字はFluent絵文字画像になる', () => {
-  const parts = buildCommentParts('草🦧🇯🇵❤️‍🔥👍🏽1️⃣', '', null);
-  assert.deepEqual(
-    parts.map((part) => [part.kind, part.name || part.text]),
-    [
-      ['text', '草'],
-      ['emoji', '🦧'],
-      ['emoji', '🇯🇵'],
-      ['emoji', '❤️‍🔥'],
-      ['emoji', '👍🏽'],
-      ['emoji', '1️⃣'],
-    ],
-  );
-  assert.match(parts[1].url, /\/1f9a7\.svg$/);
-  assert.match(parts[3].url, /\/2764-fe0f-200d-1f525\.svg$/);
-  assert.match(parts[5].url, /\/0031-fe0f-20e3\.svg$/);
+test('buildCommentParts: Unicode絵文字はテキストのまま残る', () => {
+  // OS標準の絵文字フォントで描くため、画像部品には分けない。
+  assert.deepEqual(buildCommentParts('草🦧🇯🇵❤️‍🔥👍🏽1️⃣', '', null), [
+    { kind: 'text', text: '草🦧🇯🇵❤️‍🔥👍🏽1️⃣' },
+  ]);
 });

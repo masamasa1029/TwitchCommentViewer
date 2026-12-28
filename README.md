@@ -33,7 +33,7 @@ exe版との違いは次のとおりです。
 
 - コメントのリアルタイム表示（過去コメントの取り込みつき）
 - 公式エモートに加え、7TV / BetterTTV / FrankerFaceZ のエモート表示
-- Unicode絵文字はMicrosoft Fluent Emoji画像で表示（PCのTwitch公式サイトと同じ絵柄で、端末によらず一定）
+- Unicode絵文字はOS標準の絵文字フォントで表示（WindowsならSegoe UI Emoji、AndroidならNoto Color Emoji）
 - 読み上げ（新着優先／全て、名前読み上げ、長文省略、音量・音程）
 - 名前非表示、エモート非表示、連投荒らし規制
 - Botのコメントを非表示（Nightbot、StreamElementsなど既知のBot）
