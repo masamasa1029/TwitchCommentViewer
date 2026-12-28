@@ -353,27 +353,31 @@ function lookupEmoteUrl(emoteTable, emoteName) {
 
 
 /**
- * Unicode絵文字1件分の、Noto Color Emoji画像URLを作る。
+ * Unicode絵文字1件分の、Microsoft Fluent Emoji画像URLを作る。
  *
  * 絵文字はOSのフォントで描くと端末ごとに絵柄が変わるため、
- * スマホのTwitch公式アプリと同じNotoの絵柄の画像で固定する。
+ * Windows（PCのTwitch公式サイト）と同じFluentの絵柄の画像で固定する。
  * ファイル名はコードポイントを4桁以上の16進数にして
- * アンダースコアでつないだ形で、キーキャップ（U+20E3）のときだけ
- * 異体字セレクタ（U+FE0F）を外すのがGoogleのCDNの決まり。
+ * ハイフンでつないだ形。©や❤のような記号系は、異体字セレクタ
+ * （U+FE0F）付きの名前しか無いため、無ければ補う。
  *
  * @param {string} emojiText 絵文字の文字列
- * @returns {string} Noto Color Emoji画像のURL
+ * @returns {string} Fluent Emoji画像のURL
  */
-function buildNotoEmojiUrl(emojiText) {
+function buildFluentEmojiUrl(emojiText) {
   const codePoints = Array.from(emojiText).map((character) =>
     character.codePointAt(0),
   );
-  const isKeycap = codePoints.includes(0x20e3);
+  const isSymbolWithoutVariationSelector =
+    !codePoints.includes(0xfe0f) &&
+    codePoints.every((codePoint) => codePoint < 0x1f000);
+  if (isSymbolWithoutVariationSelector) {
+    codePoints.splice(1, 0, 0xfe0f);
+  }
   const fileName = codePoints
-    .filter((codePoint) => !isKeycap || codePoint !== 0xfe0f)
     .map((codePoint) => codePoint.toString(16).padStart(4, '0'))
-    .join('_');
-  return `https://fonts.gstatic.com/s/e/notoemoji/18.0/${fileName}/128.png`;
+    .join('-');
+  return `https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-modern@1.0.0/assets/${fileName}.svg`;
 }
 
 /**
@@ -397,7 +401,7 @@ function splitTextWithEmoji(text) {
     parts.push({
       kind: 'emoji',
       name: match[0],
-      url: buildNotoEmojiUrl(match[0]),
+      url: buildFluentEmojiUrl(match[0]),
     });
     lastIndex = match.index + match[0].length;
   }
@@ -433,7 +437,7 @@ function buildCommentParts(content, emotesTag, thirdPartyEmotes) {
     if (text === '') {
       return;
     }
-    // Unicode絵文字はNoto絵文字画像の部品に分ける。
+    // Unicode絵文字はFluent絵文字画像の部品に分ける。
     for (const part of splitTextWithEmoji(text)) {
       const previousPart = parts[parts.length - 1];
       if (part.kind === 'text' && previousPart && previousPart.kind === 'text') {

@@ -16,7 +16,7 @@ use std::time::Duration;
 use tauri::WebviewWindow;
 use tauri_plugin_opener::OpenerExt;
 
-const APP_USER_AGENT: &str = "TwitchCommentViewer/0.1.4";
+const APP_USER_AGENT: &str = "TwitchCommentViewer/0.1.5";
 /// TwitchのWeb版が名乗るClient-Id（GraphQLの問い合わせに必要）。
 const TWITCH_WEB_CLIENT_ID: &str = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 /// チャンネル情報の問い合わせ文。画面側（bridge.js）と同じものを使うこと。
