@@ -71,6 +71,16 @@ body.is-frameless .frameless-close-button {
   display: flex;
 }
 
+/* ヘッダーのボタン共通指定（#header-buttons button）の方が強いため、
+   閉じるボタンだけ明示的に上書きする。 */
+#header-buttons button.frameless-close-button {
+  display: none;
+}
+
+body.is-frameless #header-buttons button.frameless-close-button {
+  display: flex;
+}
+
 #home-close-button {
   position: absolute;
   top: 8px;

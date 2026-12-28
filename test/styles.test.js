@@ -88,6 +88,15 @@ test('styles.css: 枠なしのときだけ閉じるボタンを出す', () => {
     stylesText,
     /body\.is-frameless \.frameless-close-button \{\s*display: flex;/,
   );
+  // ヘッダー内は共通指定に負けないよう、ID付きで上書きされていること。
+  assert.match(
+    stylesText,
+    /#header-buttons button\.frameless-close-button \{\s*display: none;/,
+  );
+  assert.match(
+    stylesText,
+    /body\.is-frameless #header-buttons button\.frameless-close-button \{\s*display: flex;/,
+  );
 });
 
 test('styles.css: スクロールバーはスクロール中だけ見える', () => {
